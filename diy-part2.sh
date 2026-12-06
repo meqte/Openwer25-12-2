@@ -33,5 +33,23 @@ sed -i 's/192.168.1.1/192.168.16.10/g' package/base-files/files/bin/config_gener
 
 # Apply patch
 # git apply ../config/patches/{0001*,0002*}.patch --directory=feeds/luci
+
+# ------------------------------- OAF integration -------------------------------
+# Remove built-in OpenAppFilter packages to avoid conflicts with GitHub master version.
+# Built-in: feeds/packages/net/open-app-filter provides kmod-oaf + appfilter
+# Built-in: feeds/luci/applications/luci-app-appfilter provides old 6.1.4 LuCI UI
+# GitHub source (added in diy-part1.sh) provides: kmod-oaf, appfilter, luci-app-oaf 7.0.3
+rm -rf feeds/packages/net/open-app-filter
+rm -rf feeds/luci/applications/luci-app-appfilter
+
+# Remove stale symlinks created by the earlier "feeds install -a" step,
+# otherwise they become dangling links pointing at the deleted directories.
+rm -f package/feeds/packages/open-app-filter
+rm -f package/feeds/luci/luci-app-appfilter
+
+# Rebuild feed indexes (update -i = index only, no re-fetch) so the
+# removed packages are dropped, then reinstall package symlinks.
+./scripts/feeds update -i packages luci
+./scripts/feeds install -a
 #
 # ------------------------------- Other ends -------------------------------
